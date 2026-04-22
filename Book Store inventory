@@ -1,0 +1,353 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <conio.h> // Used for getch() and system("cls")
+
+// Define the maximum capacity and string lengths
+#define MAX_BOOKS 25
+#define MAX_NAME_LENGTH 50
+
+// Global variable for the header border character (ASCII 178)
+const char BORDER_CHAR = 178;
+
+// Book structure, using C-style character arrays instead of std::string
+struct bookshop
+{
+    int id;
+    float price;
+    char name[MAX_NAME_LENGTH];
+    char a_name[MAX_NAME_LENGTH];
+    char p_name[MAX_NAME_LENGTH];
+};
+
+// Array to hold the inventory and current book count
+struct bookshop B[MAX_BOOKS];
+int book_count = 0; // Tracks the number of books currently in the array
+
+// --- UTILITY FUNCTIONS ---
+
+// Function to display the program heading
+void Heading()
+{
+    system("cls"); // Clears the console screen
+    printf("\n");
+    for (int s = 0; s < 26; s++)
+        printf("%c", BORDER_CHAR);
+    printf(" BOOK SHOP INVENTORY ");
+    for (int s = 0; s < 26; s++)
+        printf("%c", BORDER_CHAR);
+    printf("\n");
+}
+
+// Function to get a valid integer input (Graceful Input Handling)
+int get_valid_int(const char *prompt) {
+    int value;
+    int check;
+
+    // Loop until a valid integer is entered
+    while (1) {
+        printf("%s", prompt);
+        // Use scanf to read the integer and check for successful read (returns 1 on success)
+        check = scanf("%d", &value);
+
+        // If the read was successful, break the loop
+        if (check == 1) {
+            // Clear the input buffer of any remaining characters (like the newline)
+            while (getchar() != '\n'); 
+            return value;
+        } else {
+            // If the read failed (non-integer input)
+            printf("\n%c%c ERROR: Please enter a valid whole number.\n", BORDER_CHAR, BORDER_CHAR);
+            // Clear the error flag on stdin
+            fflush(stdin); 
+            // Clear the input buffer of any remaining non-numeric characters
+            while (getchar() != '\n');
+        }
+    }
+}
+
+// Function to get a valid float input (Graceful Input Handling)
+float get_valid_float(const char *prompt) {
+    float value;
+    int check;
+    while (1) {
+        printf("%s", prompt);
+        check = scanf("%f", &value);
+
+        if (check == 1) {
+            while (getchar() != '\n'); 
+            return value;
+        } else {
+            printf("\n%c%c ERROR: Please enter a valid number (e.g., 19.99).\n", BORDER_CHAR, BORDER_CHAR);
+            fflush(stdin); 
+            while (getchar() != '\n');
+        }
+    }
+}
+
+// --- FILE I/O (DATA PERSISTENCE) ---
+
+// Save all books to a binary file
+void SaveBooks()
+{
+    FILE *fp;
+    fp = fopen("books.dat", "wb"); // Open in write-binary mode
+    if (fp == NULL)
+    {
+        printf("\n\n%c%c ERROR: Could not save data to file!", BORDER_CHAR, BORDER_CHAR);
+        return;
+    }
+
+    // Write the total number of books first
+    fwrite(&book_count, sizeof(int), 1, fp);
+    // Write the entire array of book structures
+    fwrite(B, sizeof(struct bookshop), book_count, fp);
+    
+    fclose(fp);
+}
+
+// Load all books from a binary file
+void LoadBooks()
+{
+    FILE *fp;
+    fp = fopen("books.dat", "rb"); // Open in read-binary mode
+    if (fp == NULL)
+    {
+        // File does not exist (first run) or error opening, start with 0 books
+        book_count = 0;
+        return;
+    }
+
+    // Read the total number of books
+    fread(&book_count, sizeof(int), 1, fp);
+    // Read the array of book structures
+    fread(B, sizeof(struct bookshop), book_count, fp);
+
+    fclose(fp);
+}
+
+// --- CORE SYSTEM FUNCTIONS ---
+
+// INSERT NEW BOOK
+void Insert()
+{
+    Heading();
+    if (book_count >= MAX_BOOKS)
+    {
+        printf("\n\n%c%c INVENTORY FULL! Cannot insert new book.", BORDER_CHAR, BORDER_CHAR);
+        return;
+    }
+
+    printf("\n\n ENTER NEW BOOK RECORD\n");
+    // Use the validation function for ID
+    B[book_count].id = get_valid_int("\n ENTER BOOK ID --> ");
+    
+    printf("\n ENTER BOOK NAME (No Spaces) --> ");
+    scanf("%s", B[book_count].name);
+    
+    printf("\n ENTER AUTHOR NAME (No Spaces) --> ");
+    scanf("%s", B[book_count].a_name);
+    
+    printf("\n ENTER PUBLISHER NAME (No Spaces) --> ");
+    scanf("%s", B[book_count].p_name);
+    
+    // Use the validation function for Price
+    B[book_count].price = get_valid_float("\n ENTER BOOK PRICE --> ");
+    
+    book_count++;
+    SaveBooks();
+    printf("\n\n%c%c INSERT NEW BOOK SUCCESSFULLY%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR); 
+}
+
+// Search Book Record
+void Search()
+{
+    Heading();
+    if (book_count == 0)
+    {
+        printf("\n\n%c%c INVENTORY IS EMPTY%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+        return;
+    }
+
+    int b_id = get_valid_int("\n ENTER BOOK ID FOR SEARCH --> ");
+    int found = 0;
+    
+    for (int a = 0; a < book_count; a++)
+    {
+        if (b_id == B[a].id)
+        {
+            printf("\n\n%c%c BOOK FOUND%c%c\n", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+            printf("\n BOOK ID --> %d", B[a].id);
+            printf("\n BOOK NAME --> %s", B[a].name);
+            printf("\n AUTHOR NAME --> %s", B[a].a_name);
+            printf("\n PUBLISHER NAME --> %s", B[a].p_name);
+            printf("\n BOOK PRICE --> %.2f", B[a].price);
+            found++;
+            break;
+        }
+    }
+    
+    if (found == 0)
+        printf("\n\n\n%c%c BOOK ID NOT FOUND%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+}
+
+// Update Book
+void Update()
+{
+    Heading();
+    if (book_count == 0)
+    {
+        printf("\n\n%c%c INVENTORY IS EMPTY%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+        return;
+    }
+
+    int b_id = get_valid_int("\n ENTER BOOK ID FOR UPDATE --> ");
+    int found = 0;
+    
+    for (int a = 0; a < book_count; a++)
+    {
+        if (b_id == B[a].id)
+        {
+            printf("\n\n%c%c ENTER NEW DETAILS%c%c\n", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+
+            B[a].id = get_valid_int("\n ENTER NEW BOOK ID --> ");
+            
+            printf("\n ENTER NEW BOOK NAME (No Spaces) --> ");
+            scanf("%s", B[a].name);
+            
+            printf("\n ENTER NEW AUTHOR NAME (No Spaces) --> ");
+            scanf("%s", B[a].a_name);
+            
+            printf("\n ENTER NEW PUBLISHER NAME (No Spaces) --> ");
+            scanf("%s", B[a].p_name);
+            
+            B[a].price = get_valid_float("\n ENTER NEW BOOK PRICE --> ");
+            
+            SaveBooks();
+            printf("\n\n\n%c%c BOOK UPDATE SUCCESSFUL%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+            found++;
+            break;
+        }
+    }
+    
+    if (found == 0)
+        printf("\n\n\n%c%c BOOK ID NOT FOUND%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+}
+
+// Delete Book
+void Delete()
+{
+    Heading();
+    if (book_count == 0)
+    {
+        printf("\n\n%c%c INVENTORY IS EMPTY%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+        return;
+    }
+
+    int b_id = get_valid_int("\n ENTER BOOK ID FOR DELETE --> ");
+    int found = 0;
+    
+    for (int a = 0; a < book_count; a++)
+    {
+        if (b_id == B[a].id)
+        {
+            // Shift elements to the left to overwrite the deleted record
+            for (int k = a; k < book_count - 1; k++)
+            {
+                B[k].id = B[k+1].id;
+                strcpy(B[k].name, B[k+1].name);
+                strcpy(B[k].a_name, B[k+1].a_name);
+                strcpy(B[k].p_name, B[k+1].p_name);
+                B[k].price = B[k+1].price;
+            }
+            
+            book_count--;
+            SaveBooks();
+            printf("\n\n\n%c%c BOOK DELETED SUCCESSFULLY%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+            found++;
+            break;
+        }
+    }
+    
+    if (found == 0)
+        printf("\n\n\n%c%c BOOK ID NOT FOUND%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+}
+
+// Show All Books
+void Show()
+{
+    Heading();
+    if (book_count == 0)
+    {
+        printf("\n\n%c%c INVENTORY IS EMPTY%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+        return;
+    }
+    
+    printf("\n\n%c%c DISPLAYING ALL BOOKS (%d total) %c%c\n", BORDER_CHAR, BORDER_CHAR, book_count, BORDER_CHAR, BORDER_CHAR);
+
+    for (int a = 0; a < book_count; a++)
+    {
+        printf("\n BOOK RECORD #%d", a + 1);
+        printf("\n BOOK ID --> %d", B[a].id);
+        printf("\n BOOK NAME --> %s", B[a].name);
+        printf("\n AUTHOR NAME --> %s", B[a].a_name);
+        printf("\n PUBLISHER NAME --> %s", B[a].p_name);
+        printf("\n BOOK PRICE --> %.2f\n\n", B[a].price);
+        
+        for (int s = 0; s < 50; s++)
+            printf("-"); // Use a simple line for separation
+    }
+}
+
+// Main function
+int main()
+{
+    // 1. Load data from file at startup
+    LoadBooks();
+    
+    int choice;
+    
+    // 2. Use a while loop instead of goto
+    while (1) 
+    {
+        Heading();
+        
+        // Display Menu
+        printf("\n\n%c%c1. INSERT BOOK", BORDER_CHAR, BORDER_CHAR);
+        printf("\n\n%c%c2. SEARCH BOOK", BORDER_CHAR, BORDER_CHAR);
+        printf("\n\n%c%c3. UPDATE BOOK", BORDER_CHAR, BORDER_CHAR);
+        printf("\n\n%c%c4. DELETE BOOK", BORDER_CHAR, BORDER_CHAR);
+        printf("\n\n%c%c5. SHOW ALL BOOKS", BORDER_CHAR, BORDER_CHAR);
+        printf("\n\n%c%c6. EXIT PROGRAM", BORDER_CHAR, BORDER_CHAR);
+        
+        printf("\n\n");
+        for (int i = 0; i < 69; i++) // Long border for menu bottom
+            printf("%c", BORDER_CHAR);
+        
+        // 3. Use the validation function for menu choice
+        choice = get_valid_int("\n\n%c%c ENTER YOUR CHOICE --> ", BORDER_CHAR, BORDER_CHAR);
+        
+        switch(choice)
+        {
+            case 1 : Insert(); break;
+            case 2 : Search(); break;
+            case 3 : Update(); break;
+            case 4 : Delete(); break;
+            case 5 : Show(); break;
+            
+            case 6 : 
+                printf("\n\n%c%c SAVING AND EXITING... THANK YOU! %c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+                SaveBooks();
+                exit(0); // Exit the program
+            
+            default : 
+                printf("\n\n%c%c PLEASE SELECT A CORRECT OPTION (1-6)%c%c", BORDER_CHAR, BORDER_CHAR, BORDER_CHAR, BORDER_CHAR);
+                break;
+        }
+        
+        printf("\n\n Press any key to return to menu...");
+        getch(); // Wait for user input before looping back
+    }
+    
+    return 0; // Should not be reached, but good practice
+}
